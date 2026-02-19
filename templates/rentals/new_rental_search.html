@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}New Rental - Search Book{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item active">New Rental</li>
+            </ol>
+        </nav>
+
+        <!-- Progress Steps -->
+        <div class="d-flex justify-content-center mb-4">
+            <div class="d-flex align-items-center">
+                <span class="badge bg-primary rounded-pill px-3 py-2">1. Search</span>
+                <div class="mx-2" style="width: 50px; height: 2px; background: #dee2e6;"></div>
+                <span class="badge bg-secondary rounded-pill px-3 py-2">2. Select</span>
+                <div class="mx-2" style="width: 50px; height: 2px; background: #dee2e6;"></div>
+                <span class="badge bg-secondary rounded-pill px-3 py-2">3. Confirm</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-search"></i> Search for a Book
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    Enter the title of the book you want to rent. We'll search OpenLibrary 
+                    to find matching books and their page counts.
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label for="id_title" class="form-label">Book Title</label>
+                        {{ form.title }}
+                        <div class="form-text">
+                            Enter the book title as accurately as possible for better results.
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> Search Books
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Info Card -->
+        <div class="card mt-4 border-info">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-info-circle text-info"></i> Rental Pricing</h6>
+                <ul class="mb-0">
+                    <li><strong>First month:</strong> Free</li>
+                    <li><strong>Additional months:</strong> $[Page Count ÷ 100] per month</li>
+                    <li>Example: A 300-page book costs $3.00 per month after the free period.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

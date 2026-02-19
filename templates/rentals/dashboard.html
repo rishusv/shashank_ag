@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - Book Rental System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-4">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </h2>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="stat-card card">
+            <div class="stat-value">{{ total_active_rentals }}</div>
+            <div class="stat-label">Active Rentals</div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="stat-card card">
+            <div class="stat-value">${{ total_fees|floatformat:2 }}</div>
+            <div class="stat-label">Total Fees Collected</div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="stat-card card">
+            <div class="stat-value">{{ students_summary|length }}</div>
+            <div class="stat-label">Students with Rentals</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Main Content -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-book"></i> Recent Rentals</span>
+                <a href="{% url 'new_rental_search' %}" class="btn btn-light btn-sm">
+                    <i class="bi bi-plus"></i> New Rental
+                </a>
+            </div>
+            <div class="card-body">
+                <!-- Filter Form -->
+                <form method="get" class="mb-4">
+                    <div class="row align-items-end">
+                        <div class="col-md-6">
+                            {{ student_filter.student.label_tag }}
+                            {{ student_filter.student }}
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-filter"></i> Filter
+                            </button>
+                        </div>
+                        {% if selected_student %}
+                        <div class="col-md-3">
+                            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary w-100">
+                                Clear Filter
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </form>
+
+                {% if rentals %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Book</th>
+                                <th>Rental Date</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th>Fee</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rental in rentals %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'student_detail' rental.student.id %}">
+                                        {{ rental.student.get_full_name|default:rental.student.username }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <strong>{{ rental.book.title|truncatechars:30 }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ rental.book.number_of_pages }} pages</small>
+                                </td>
+                                <td>{{ rental.rental_date|date:"M d, Y" }}</td>
+                                <td>{{ rental.due_date|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if not rental.is_active %}
+                                        <span class="badge badge-returned bg-secondary">Returned</span>
+                                    {% elif rental.is_free_period %}
+                                        <span class="badge badge-free bg-success">Free Period</span>
+                                    {% else %}
+                                        <span class="badge badge-paid bg-warning text-dark">Paid Period</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>${{ rental.total_fee|floatformat:2 }}</strong>
+                                </td>
+                                <td>
+                                    {% if rental.is_active %}
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'extend_rental' rental.id %}" 
+                                               class="btn btn-outline-primary" title="Extend">
+                                                <i class="bi bi-calendar-plus"></i>
+                                            </a>
+                                            <a href="{% url 'return_rental' rental.id %}" 
+                                               class="btn btn-outline-success" title="Return">
+                                                <i class="bi bi-check-lg"></i>
+                                            </a>
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3">No rentals found.</p>
+                    <a href="{% url 'new_rental_search' %}" class="btn btn-primary">
+                        <i class="bi bi-plus"></i> Create First Rental
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar - Student Summary -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-people"></i> Student Fee Summary
+            </div>
+            <div class="card-body">
+                {% if students_summary %}
+                <div class="list-group list-group-flush">
+                    {% for student in students_summary %}
+                    <a href="{% url 'student_detail' student.id %}" 
+                       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ student.get_full_name|default:student.username }}</strong>
+                            <br>
+                            <small class="text-muted">{{ student.rental_count }} rental(s)</small>
+                        </div>
+                        <span class="badge bg-primary fee-badge">
+                            ${{ student.total_fees|floatformat:2|default:"0.00" }}
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">No students with rentals yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'new_rental_search' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> New Book Rental
+                    </a>
+                    <a href="{% url 'rental_list' %}?status=active" class="btn btn-outline-primary">
+                        <i class="bi bi-list-check"></i> View Active Rentals
+                    </a>
+                    <a href="{% url 'admin:rentals_student_add' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-person-plus"></i> Add Student
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

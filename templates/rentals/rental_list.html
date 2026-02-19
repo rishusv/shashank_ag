@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}All Rentals{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-4">
+            <i class="bi bi-list-ul"></i> All Rentals
+        </h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-book"></i> Rental List</span>
+        <div>
+            <!-- Status Filter -->
+            <div class="btn-group btn-group-sm">
+                <a href="{% url 'rental_list' %}" 
+                   class="btn {% if current_status == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    All
+                </a>
+                <a href="{% url 'rental_list' %}?status=active" 
+                   class="btn {% if current_status == 'active' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    Active
+                </a>
+                <a href="{% url 'rental_list' %}?status=returned" 
+                   class="btn {% if current_status == 'returned' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    Returned
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if rentals %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Book</th>
+                        <th>Pages</th>
+                        <th>Rental Date</th>
+                        <th>Due/Return Date</th>
+                        <th>Status</th>
+                        <th>Fee</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rental in rentals %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'student_detail' rental.student.id %}">
+                                {{ rental.student.get_full_name|default:rental.student.username }}
+                            </a>
+                        </td>
+                        <td>
+                            <strong>{{ rental.book.title|truncatechars:30 }}</strong>
+                            <br>
+                            <small class="text-muted">{{ rental.book.author|truncatechars:25 }}</small>
+                        </td>
+                        <td>{{ rental.book.number_of_pages }}</td>
+                        <td>{{ rental.rental_date|date:"M d, Y" }}</td>
+                        <td>
+                            {% if rental.is_active %}
+                                {{ rental.due_date|date:"M d, Y" }}
+                            {% else %}
+                                {{ rental.return_date|date:"M d, Y" }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not rental.is_active %}
+                                <span class="badge bg-secondary">Returned</span>
+                            {% elif rental.is_free_period %}
+                                <span class="badge bg-success">Free Period</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Paid Period</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>${{ rental.total_fee|floatformat:2 }}</strong>
+                            {% if rental.is_active and rental.book.monthly_fee %}
+                                <br>
+                                <small class="text-muted">${{ rental.book.monthly_fee|floatformat:2 }}/mo</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if rental.is_active %}
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'extend_rental' rental.id %}" 
+                                       class="btn btn-outline-primary" title="Extend">
+                                        <i class="bi bi-calendar-plus"></i>
+                                    </a>
+                                    <a href="{% url 'return_rental' rental.id %}" 
+                                       class="btn btn-outline-success" title="Return">
+                                        <i class="bi bi-check-lg"></i>
+                                    </a>
+                                </div>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mt-3">No rentals found.</p>
+            <a href="{% url 'new_rental_search' %}" class="btn btn-primary">
+                <i class="bi bi-plus"></i> Create First Rental
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}New Rental - Select Book{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'new_rental_search' %}">New Rental</a></li>
+                <li class="breadcrumb-item active">Select Book</li>
+            </ol>
+        </nav>
+
+        <!-- Progress Steps -->
+        <div class="d-flex justify-content-center mb-4">
+            <div class="d-flex align-items-center">
+                <span class="badge bg-success rounded-pill px-3 py-2">
+                    <i class="bi bi-check"></i> 1. Search
+                </span>
+                <div class="mx-2" style="width: 50px; height: 2px; background: var(--primary-color);"></div>
+                <span class="badge bg-primary rounded-pill px-3 py-2">2. Select</span>
+                <div class="mx-2" style="width: 50px; height: 2px; background: #dee2e6;"></div>
+                <span class="badge bg-secondary rounded-pill px-3 py-2">3. Confirm</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-book"></i> Select a Book
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    Found {{ books|length }} result(s) for "<strong>{{ search_title }}</strong>". 
+                    Select the book you want to rent:
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        {% for book in books %}
+                        <div class="col-12 mb-3">
+                            <div class="card h-100 {% if forloop.first %}border-primary{% endif %}">
+                                <div class="card-body">
+                                    <div class="row align-items-center">
+                                        <div class="col-auto">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" 
+                                                       name="selected_book" 
+                                                       id="book_{{ forloop.counter0 }}" 
+                                                       value="{{ forloop.counter0 }}"
+                                                       {% if forloop.first %}checked{% endif %}>
+                                            </div>
+                                        </div>
+                                        <div class="col-auto">
+                                            {% if book.cover_url %}
+                                                <img src="{{ book.cover_url }}" alt="{{ book.title }}" 
+                                                     class="book-cover" style="max-height: 120px;">
+                                            {% else %}
+                                                <div class="bg-light text-center p-3 rounded" 
+                                                     style="width: 80px; height: 120px;">
+                                                    <i class="bi bi-book text-muted" style="font-size: 2rem;"></i>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col">
+                                            <label for="book_{{ forloop.counter0 }}" class="d-block" style="cursor: pointer;">
+                                                <h5 class="mb-1">{{ book.title }}</h5>
+                                                <p class="mb-1 text-muted">
+                                                    by {{ book.author|default:"Unknown Author" }}
+                                                </p>
+                                                <div class="d-flex gap-3 text-sm">
+                                                    <span>
+                                                        <i class="bi bi-file-text"></i> 
+                                                        {{ book.number_of_pages|default:"Unknown" }} pages
+                                                    </span>
+                                                    {% if book.publish_year %}
+                                                    <span>
+                                                        <i class="bi bi-calendar"></i> 
+                                                        {{ book.publish_year }}
+                                                    </span>
+                                                    {% endif %}
+                                                    {% if book.publisher %}
+                                                    <span>
+                                                        <i class="bi bi-building"></i> 
+                                                        {{ book.publisher|truncatechars:30 }}
+                                                    </span>
+                                                    {% endif %}
+                                                </div>
+                                            </label>
+                                        </div>
+                                        <div class="col-auto text-end">
+                                            <div class="text-muted small">Monthly Fee (after free month)</div>
+                                            {% if book.number_of_pages %}
+                                                <strong class="text-primary fs-4">
+                                                    ${{ book.number_of_pages|floatformat:-2|divisibleby:100 }}
+                                                </strong>
+                                                <!-- Calculate fee -->
+                                                {% widthratio book.number_of_pages 100 1 as monthly_fee %}
+                                                <strong class="text-primary fs-4">
+                                                    ${{ monthly_fee }}.00
+                                                </strong>
+                                            {% else %}
+                                                <span class="text-muted">N/A</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                        <a href="{% url 'new_rental_search' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Search
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            Continue <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.get_full_name|default:student.username }} - Student Details{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Student Details</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Student Info Card -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person"></i> Student Information
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="bi bi-person-circle text-primary" style="font-size: 4rem;"></i>
+                </div>
+                <h4>{{ student.get_full_name|default:student.username }}</h4>
+                {% if student.student_id %}
+                    <p class="text-muted">ID: {{ student.student_id }}</p>
+                {% endif %}
+                
+                <table class="table table-sm table-borderless text-start mt-4">
+                    <tr>
+                        <td class="text-muted"><i class="bi bi-envelope"></i></td>
+                        <td>{{ student.email|default:"Not provided" }}</td>
+                    </tr>
+                    {% if student.department %}
+                    <tr>
+                        <td class="text-muted"><i class="bi bi-building"></i></td>
+                        <td>{{ student.department }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if student.enrollment_date %}
+                    <tr>
+                        <td class="text-muted"><i class="bi bi-calendar"></i></td>
+                        <td>Enrolled {{ student.enrollment_date|date:"M d, Y" }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+        
+        <!-- Summary Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Rental Summary
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="stat-value fs-3">{{ active_rentals.count }}</div>
+                        <div class="text-muted small">Active Rentals</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-value fs-3">{{ returned_rentals.count }}</div>
+                        <div class="text-muted small">Returned</div>
+                    </div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <div class="text-muted small">Total Fees</div>
+                    <div class="fs-2 text-primary fw-bold">${{ total_fees|floatformat:2 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rentals List -->
+    <div class="col-lg-8">
+        <!-- Active Rentals -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-book"></i> Active Rentals
+                <span class="badge bg-primary float-end">{{ active_rentals.count }}</span>
+            </div>
+            <div class="card-body">
+                {% if active_rentals %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Rental Date</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th>Fee</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rental in active_rentals %}
+                            <tr>
+                                <td>
+                                    <strong>{{ rental.book.title|truncatechars:25 }}</strong>
+                                    <br><small class="text-muted">{{ rental.book.number_of_pages }} pages</small>
+                                </td>
+                                <td>{{ rental.rental_date|date:"M d, Y" }}</td>
+                                <td>{{ rental.due_date|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if rental.is_free_period %}
+                                        <span class="badge bg-success">Free</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">Paid</span>
+                                    {% endif %}
+                                </td>
+                                <td>${{ rental.total_fee|floatformat:2 }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'extend_rental' rental.id %}" 
+                                           class="btn btn-outline-primary" title="Extend">
+                                            <i class="bi bi-calendar-plus"></i>
+                                        </a>
+                                        <a href="{% url 'return_rental' rental.id %}" 
+                                           class="btn btn-outline-success" title="Return">
+                                            <i class="bi bi-check-lg"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">No active rentals.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Returned Books -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> Rental History
+                <span class="badge bg-secondary float-end">{{ returned_rentals.count }}</span>
+            </div>
+            <div class="card-body">
+                {% if returned_rentals %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Rental Date</th>
+                                <th>Return Date</th>
+                                <th>Fee Paid</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rental in returned_rentals %}
+                            <tr>
+                                <td>
+                                    <strong>{{ rental.book.title|truncatechars:30 }}</strong>
+                                </td>
+                                <td>{{ rental.rental_date|date:"M d, Y" }}</td>
+                                <td>{{ rental.return_date|date:"M d, Y" }}</td>
+                                <td>${{ rental.total_fee|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">No rental history.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

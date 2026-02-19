@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Return Book{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Return Book</li>
+            </ol>
+        </nav>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-box-arrow-in-left"></i> Return Book
+            </div>
+            <div class="card-body text-center">
+                <div class="py-3">
+                    <i class="bi bi-book text-primary" style="font-size: 4rem;"></i>
+                </div>
+                
+                <h4>{{ rental.book.title }}</h4>
+                <p class="text-muted">by {{ rental.book.author|default:"Unknown Author" }}</p>
+                
+                <hr>
+                
+                <table class="table table-borderless text-start mx-auto" style="max-width: 300px;">
+                    <tr>
+                        <td class="text-muted">Student:</td>
+                        <td><strong>{{ rental.student.get_full_name|default:rental.student.username }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Rental Date:</td>
+                        <td>{{ rental.rental_date|date:"M d, Y" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Due Date:</td>
+                        <td>{{ rental.due_date|date:"M d, Y" }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Months Rented:</td>
+                        <td>{{ rental.months_rented }}</td>
+                    </tr>
+                    <tr class="border-top">
+                        <td class="text-muted">Final Fee:</td>
+                        <td><strong class="text-success fs-4">${{ rental.calculated_fee|floatformat:2 }}</strong></td>
+                    </tr>
+                </table>
+                
+                <div class="alert alert-warning mt-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Are you sure you want to mark this book as returned?
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2 d-md-flex justify-content-center">
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg"></i> Confirm Return
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

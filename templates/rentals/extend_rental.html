@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% block title %}Extend Rental{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Extend Rental</li>
+            </ol>
+        </nav>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-calendar-plus"></i> Extend Rental Period
+            </div>
+            <div class="card-body">
+                <!-- Current Rental Info -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5>Book Details</h5>
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted" style="width: 100px;">Title:</td>
+                                <td><strong>{{ rental.book.title }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Author:</td>
+                                <td>{{ rental.book.author|default:"Unknown" }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Pages:</td>
+                                <td>{{ rental.book.number_of_pages }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Monthly Fee:</td>
+                                <td><strong>${{ rental.book.monthly_fee|floatformat:2 }}</strong></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Rental Details</h5>
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted" style="width: 120px;">Student:</td>
+                                <td>
+                                    <a href="{% url 'student_detail' rental.student.id %}">
+                                        {{ rental.student.get_full_name|default:rental.student.username }}
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Rental Date:</td>
+                                <td>{{ rental.rental_date|date:"M d, Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Current Due:</td>
+                                <td>{{ rental.due_date|date:"M d, Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Status:</td>
+                                <td>
+                                    {% if rental.is_free_period %}
+                                        <span class="badge bg-success">Free Period</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">Paid Period</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Current Fee:</td>
+                                <td><strong>${{ rental.total_fee|floatformat:2 }}</strong></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <hr>
+
+                <form method="post" id="extendForm">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="id_additional_months" class="form-label">
+                                <i class="bi bi-calendar-plus"></i> Additional Months
+                            </label>
+                            {{ form.additional_months }}
+                            <div class="form-text">
+                                Select the number of additional months to extend the rental.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6>Extension Summary</h6>
+                                    <table class="table table-sm table-borderless mb-0">
+                                        <tr>
+                                            <td>Current Due Date:</td>
+                                            <td class="text-end">{{ rental.due_date|date:"M d, Y" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>New Due Date:</td>
+                                            <td class="text-end" id="newDueDate">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Extension Fee:</td>
+                                            <td class="text-end text-danger" id="extensionFee">$0.00</td>
+                                        </tr>
+                                        <tr class="border-top">
+                                            <td><strong>New Total Fee:</strong></td>
+                                            <td class="text-end"><strong id="newTotalFee">${{ rental.total_fee|floatformat:2 }}</strong></td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-calendar-check"></i> Confirm Extension
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const monthlyFee = {{ rental.book.monthly_fee }};
+    const currentFee = {{ rental.total_fee }};
+    const currentDueDate = new Date('{{ rental.due_date|date:"Y-m-d" }}');
+    const freePeriodEnd = new Date('{{ rental.rental_date|date:"Y-m-d" }}');
+    freePeriodEnd.setMonth(freePeriodEnd.getMonth() + 1);
+    
+    document.getElementById('id_additional_months').addEventListener('change', function() {
+        const months = parseInt(this.value) || 0;
+        
+        // Calculate new due date
+        const newDueDate = new Date(currentDueDate);
+        newDueDate.setMonth(newDueDate.getMonth() + months);
+        
+        document.getElementById('newDueDate').textContent = newDueDate.toLocaleDateString('en-US', {
+            year: 'numeric', month: 'short', day: 'numeric'
+        });
+        
+        // Calculate extension fee
+        let extensionFee = 0;
+        if (currentDueDate >= freePeriodEnd) {
+            // Already past free period
+            extensionFee = monthlyFee * months;
+        } else if (newDueDate > freePeriodEnd) {
+            // Extension goes past free period
+            const monthsDiff = (newDueDate.getFullYear() - freePeriodEnd.getFullYear()) * 12 
+                             + (newDueDate.getMonth() - freePeriodEnd.getMonth());
+            extensionFee = monthlyFee * Math.max(0, monthsDiff);
+        }
+        
+        document.getElementById('extensionFee').textContent = '$' + extensionFee.toFixed(2);
+        document.getElementById('newTotalFee').textContent = '$' + (currentFee + extensionFee).toFixed(2);
+    });
+    
+    // Trigger initial calculation
+    document.getElementById('id_additional_months').dispatchEvent(new Event('change'));
+</script>
+{% endblock %}
